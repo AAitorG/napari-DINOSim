@@ -471,8 +471,9 @@ class SAM2Processor:
                 "No SAM2 predictions available. Call generate_sam_masks first or load masks from a file."
             )
 
-        # Create initial mask
-        refined_mask = torch.zeros(coarse_prediction.shape, device=self.device)
+        # napari Labels layers only accept integer dtypes. Building this
+        # with torch.zeros() stores the ids as float32, which napari rejects.
+        label_map = np.zeros(tuple(coarse_prediction.shape), dtype=np.int32)
 
         if pred_obj_white:
             th_op = lambda x: x > threshold
@@ -494,13 +495,12 @@ class SAM2Processor:
                     coarse_prediction * mask_tensor
                 ).sum() / mask_sum
                 if th_op(pixel_value):
-                    pixel_value = n_instance_id
+                    foreground = mask_tensor.detach().cpu().numpy() > 0
+                    # Later masks get higher ids, so they win overlaps.
+                    label_map[foreground] = n_instance_id
                     n_instance_id += 1
 
-                    mask_with_value = mask_tensor * pixel_value
-                    refined_mask = torch.maximum(refined_mask, mask_with_value)
-
-        return refined_mask.cpu().numpy()
+        return label_map
 
     def __del__(self):
         self.sam2_model = None
