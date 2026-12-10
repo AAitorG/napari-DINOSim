@@ -109,13 +109,13 @@ def main():
 
     for img_path in tqdm(image_files, desc="Processing images"):
         try:
-            img_filename = img_path.name
             img = load_image(str(img_path)).astype(np.uint8)
             img_hwc = get_nhwc_image(img)[0]
 
             sam2_processor.generate_sam_masks(img_hwc)
 
-            output_mask_name = f"sam2_mask_{img_filename}"
+            # Masks are torch checkpoints; the plugin load dialog accepts *.pt only.
+            output_mask_name = f"sam2_mask_{img_path.stem}.pt"
             sam2_processor.save_masks(str(output_dir / output_mask_name))
         except Exception as e:
             logger.error(f"Error processing {img_path}: {e}", exc_info=True)
