@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import sys
 
 logger = logging.getLogger(__name__)
 from typing import Optional
@@ -43,6 +44,17 @@ from .utils import (
 )
 
 
+def _mps_is_available() -> bool:
+    # MPS is macOS-only. Other wheels ship torch.backends.mps without the
+    # C binding, so is_available() raises AttributeError instead of False.
+    if sys.platform != "darwin":
+        return False
+    try:
+        return bool(torch.backends.mps.is_available())
+    except (AttributeError, RuntimeError):
+        return False
+
+
 class DINOSim_widget(QWidget):
     """DINOSim napari widget for zero-shot image segmentation using DINO vision transformers.
 
@@ -71,7 +83,7 @@ class DINOSim_widget(QWidget):
 
         if torch.cuda.is_available():
             compute_device = torch.device("cuda")
-        elif torch.backends.mps.is_available():
+        elif _mps_is_available():
             compute_device = torch.device("mps")
         else:
             compute_device = torch.device("cpu")
@@ -242,9 +254,7 @@ class DINOSim_widget(QWidget):
         )
 
         gpu_label = Label(value="GPU Status:", name="subsection_label")
-        gpu_available = (
-            torch.cuda.is_available() or torch.backends.mps.is_available()
-        )
+        gpu_available = torch.cuda.is_available() or _mps_is_available()
         self._notification_checkbox = CheckBox(
             text="Available" if gpu_available else "Not Available",
             value=gpu_available,
@@ -958,7 +968,7 @@ class DINOSim_widget(QWidget):
                     self.pipeline_engine = None
                 interpolation = (
                     InterpolationMode.BILINEAR
-                    if torch.backends.mps.is_available()
+                    if _mps_is_available()
                     else InterpolationMode.BICUBIC
                 )
                 pipeline_engine = DINOSim_pipeline(
