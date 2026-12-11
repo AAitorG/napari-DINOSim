@@ -874,7 +874,7 @@ class DINOSim_widget(QWidget):
             n, h, w, c = image.shape
             self._references_coord = []
             for point in points:
-                z, y, x = point if n > 1 else (0, *point)
+                z, y, x = point[-3:] if n > 1 else (0, *point[-2:])
                 if 0 <= x < w and 0 <= y < h and 0 <= z < n:
                     self._references_coord.append((z, x, y))
             if (
