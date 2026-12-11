@@ -70,7 +70,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: ubuntu-latest
+          - platform: ubuntu-24.04
             python-version: "3.9"
           - platform: ubuntu-latest
             python-version: "3.13"
